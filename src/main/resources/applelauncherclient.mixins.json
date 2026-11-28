@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.applelauncher.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "EntityCullMixin",
+    "GammaMixin",
+    "KeyboardHookMixin",
+    "LevelLoadingMixin",
+    "MessageScreenMixin",
+    "MouseHookMixin",
+    "PacketHookMixin",
+    "ParticleLimitMixin",
+    "ScreenBackdropMixin",
+    "ScreenHookMixin",
+    "SplashOverlayMixin",
+    "TelemetryMixin",
+    "TitleScreenMixin",
+    "TutorialMixin",
+    "WeatherMixin",
+    "WindowTitleMixin",
+    "WorldTimeMixin",
+    "ZoomMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

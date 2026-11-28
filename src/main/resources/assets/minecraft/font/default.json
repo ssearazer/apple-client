@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "ttf",
+      "file": "applelauncherclient:inter.ttf",
+      "size": 9.5,
+      "oversample": 4.0,
+      "shift": [0.0, 0.0],
+      "skip": ""
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    }
+  ]
+}

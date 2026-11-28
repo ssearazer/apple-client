@@ -1,0 +1,87 @@
+plugins {
+    id 'fabric-loom' version '1.17.16'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Shedaniel'
+        url = 'https://maven.shedaniel.me/'
+    }
+}
+
+// Bundled mods carry their own nested jars (META-INF/jars inside the jar). Fabric does not read
+// nested jars in `runClient`, so unpack them into build/nested-jars at configuration time (before
+// Loom remaps the dev classpath): Fabric mods (TRansition, TRender) go to /mods, plain libraries
+// (luaj) go to /libs.
+def nestedModsDir = new File(layout.buildDirectory.get().asFile, "nested-jars/mods")
+def nestedLibsDir = new File(layout.buildDirectory.get().asFile, "nested-jars/libs")
+nestedModsDir.mkdirs()
+nestedLibsDir.mkdirs()
+fileTree(dir: 'src/main/resources/META-INF/jars', include: '*.jar').files.each { bundledJar ->
+    new java.util.zip.ZipFile(bundledJar).withCloseable { zip ->
+        zip.entries().each { entry ->
+            if (!entry.directory && entry.name.startsWith('META-INF/jars/') && entry.name.endsWith('.jar')) {
+                def name = entry.name.substring(entry.name.lastIndexOf('/') + 1)
+                def target = new File(name.startsWith('luaj') ? nestedLibsDir : nestedModsDir, name)
+                if (!target.exists() || target.length() != entry.size) {
+                    zip.getInputStream(entry).withCloseable { input -> target.bytes = input.bytes }
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Bundled third-party mods. In the built jar they are nested (META-INF/jars); in `runClient`
+    // Fabric does not read nested jars from the resources folder, so load the same files directly.
+    modLocalRuntime fileTree(dir: 'src/main/resources/META-INF/jars', include: '*.jar')
+    modLocalRuntime fileTree(dir: nestedModsDir, include: '*.jar')
+    localRuntime fileTree(dir: nestedLibsDir, include: '*.jar')
+
+    // HitParticles hard-requires Cloth Config at class-load time (ConfigScreenFactory), even though
+    // its fabric.mod.json only "suggests" it. Without it the game crashes on startup. `include`
+    // nests it into the built jar, so the released client works too.
+    include(modImplementation("me.shedaniel.cloth:cloth-config-fabric:21.11.+") {
+        exclude group: 'net.fabricmc.fabric-api'
+    })
+}
+
+processResources {
+    inputs.property 'version', project.version
+
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    from('LICENSE') {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
